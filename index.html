@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Раскидка CS2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&family=Russo+One&display=swap">
+<style>
+:root{--bg:#e7e9ee;--panel:#fff;--ink:#171d29;--mute:#5c6678;--line:#c9ced9;--acc:#f0a02c;--head:'Russo One','Arial Narrow',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--panel:#1a2233;--ink:#e6eaf3;--mute:#8f9bb3;--line:#2c374e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(#8a96b014 1px,transparent 1px),linear-gradient(90deg,#8a96b014 1px,transparent 1px);background-size:40px 40px;color:var(--ink);font:16px/1.5 'Exo 2',"Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+aside{background:linear-gradient(180deg,#1b2438,#0b0f19);color:#e6eaf3;border-right:3px solid var(--acc);padding:18px 14px;display:flex;flex-direction:column;gap:8px;--panel:#222c42;--line:#35415c}
+h1,h2,h3,figcaption{font-family:var(--head);font-weight:400}
+h1{font-size:25px;margin:0 0 16px;color:var(--acc);border-bottom:1px solid #35415c;padding-bottom:12px}
+h2{font-size:32px;margin:0 auto 0 0;overflow-wrap:anywhere}
+main{padding:24px;min-width:0}
+button{font:600 15px 'Exo 2',"Segoe UI",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:9px 18px;cursor:pointer;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);transition:background .15s,filter .15s}
+button:hover{filter:brightness(1.18);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+.main-btn,button.on{background:var(--acc);border-color:var(--acc);color:#141000}
+aside button{color:#e6eaf3;text-align:left}
+aside button.on{color:#141000}
+.map-card{display:flex;gap:10px;align-items:center;padding:7px;overflow-wrap:anywhere}
+.map-card img{width:46px;height:46px;object-fit:cover;background:#0b0f19;flex:none}
+.map-card small{display:block;font-weight:400;opacity:.75}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.hint{color:var(--mute);margin:0 0 14px}
+.zoomer{position:relative;width:fit-content;max-width:calc(100% - 16px);margin:8px auto}
+.view{overflow:clip;box-shadow:0 14px 40px #0007;background:#0b0f19}
+.view.zoomed{touch-action:none}
+.view.zoomed img{cursor:grab}
+.board{position:relative;width:fit-content;max-width:100%;transform-origin:0 0}
+.zoomer::before,.zoomer::after{content:"";position:absolute;width:34px;height:34px;border:3px solid var(--acc);pointer-events:none}
+.zoomer::before{left:-8px;top:-8px;border-width:3px 0 0 3px}
+.zoomer::after{right:-8px;bottom:-8px;border-width:0 3px 3px 0}
+.board img{display:block;max-width:100%;max-height:calc(100vh - 210px);cursor:crosshair;user-select:none}
+.pin{position:absolute;width:28px;height:28px;padding:0;border-radius:50%;clip-path:none;transform:translate(-50%,-50%) scale(calc(1 / var(--z,1)));background:var(--acc);border:2px solid #fff;color:#141000;font:600 13px/1 'Exo 2',sans-serif;box-shadow:0 0 0 4px #f0a02c55,0 3px 8px #000a}
+.pin:hover,.pin:focus-visible{z-index:2;border-color:#fff}
+.page{max-width:1100px;margin:auto}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px}
+figure{margin:0;background:var(--panel);border-top:3px solid var(--acc);padding:12px;box-shadow:0 10px 30px #0004}
+figcaption{margin-bottom:8px}
+figure img{display:block;width:100%}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--acc);width:min(440px,92vw);padding:22px}
+dialog::backdrop{background:#05080fcc}
+dialog h3{margin:0 0 14px;font-size:21px}
+label{display:block;margin-bottom:12px}
+input,textarea{display:block;width:100%;margin-top:4px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);padding:9px}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+input::file-selector-button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);margin-right:10px;cursor:pointer}
+.err,button.danger{color:#e5564a}
+.err:empty{display:none}
+.item{background:var(--panel);border-left:5px solid var(--line);padding:16px;margin:0 0 14px;overflow-wrap:anywhere;box-shadow:0 6px 18px #0003}
+.item h3{margin:0 0 10px;font-size:19px}
+.item[data-mark=first],[data-mark=first] .badge{border-color:#3fbf6f}
+.item[data-mark=later],[data-mark=later] .badge{border-color:#e8c33a}
+.item[data-mark=miss],[data-mark=miss] .badge{border-color:#ec6a45}
+.item[data-mark=broken],[data-mark=broken] .badge{border-color:#9b7be0}
+.badge{display:inline-block;border:2px solid;padding:3px 12px;font-weight:600}
+.marks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.marks label{position:relative;margin:0;padding:7px 14px;border:2px solid var(--line);cursor:pointer}
+.marks input{position:absolute;opacity:0;width:1px}
+.marks label:focus-within{outline:2px solid var(--acc)}
+.marks label:has(:checked){color:#10131a;font-weight:600}
+.marks label:nth-child(1):has(:checked){background:#3fbf6f;border-color:#3fbf6f}
+.marks label:nth-child(2):has(:checked){background:#e8c33a;border-color:#e8c33a}
+.marks label:nth-child(3):has(:checked){background:#ec6a45;border-color:#ec6a45}
+.marks label:nth-child(4):has(:checked){background:#9b7be0;border-color:#9b7be0}
+.item textarea{margin:0;resize:vertical}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.tags:empty{display:none}
+.tags span{border:1px solid var(--acc);padding:1px 9px;font-size:13px;font-weight:600}
+fieldset{border:0;padding:0;margin:0 0 12px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks label{position:relative;margin:0;padding:4px 11px;border:1px solid var(--line);cursor:pointer}
+.picks input{position:absolute;opacity:0;width:1px}
+.picks label:focus-within{outline:2px solid var(--acc)}
+.picks label:has(:checked){background:var(--acc);border-color:var(--acc);color:#141000}
+.pin{touch-action:none}
+.shot{display:block;width:100%;padding:0;border:0;clip-path:none;background:none;cursor:zoom-in}
+#viewer{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:12px;border:0;background:#05080ff5}
+#viewer img{width:100%;height:100%;object-fit:contain;cursor:zoom-out}
+#viewer button{position:absolute;top:14px;right:14px}
+.tp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-left:4px solid var(--acc);padding:10px 12px;margin:0 0 16px}
+.tp code{flex:1;min-width:200px;overflow-wrap:anywhere;user-select:all}
+#card{position:fixed;z-index:10;width:min(440px,90vw);pointer-events:none;background:color-mix(in srgb,var(--panel) 70%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-top:3px solid var(--acc);padding:12px;box-shadow:0 14px 40px #000a;overflow-wrap:anywhere}
+#card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b0f19}
+#card b{display:block;margin-top:8px;font-size:19px;line-height:1.3}
+#card .tags{margin:8px 0 0}
+#card .tags span{font-size:15px}
+#card{display:grid;grid-template-columns:100%;animation:appear .25s ease-out}
+#card[hidden]{display:none}
+#card>div{grid-area:1/1;min-width:0;opacity:0;transform:translateX(12px);transition:opacity .3s ease,transform .3s ease}
+#card>div.on{opacity:1;transform:none;transition:opacity .5s ease .15s,transform .5s ease .15s}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}}
+.pin.ct{background:#3d8bff;color:#fff;box-shadow:0 0 0 4px #3d8bff55,0 3px 8px #000a}
+.pin.both{background:linear-gradient(135deg,#f0a02c 35%,#3d8bff 65%);box-shadow:0 0 0 4px #ffffff44,0 3px 8px #000a}
+.board:not(.editing) img{cursor:default}
+#busy{width:auto;text-align:center}
+progress{width:100%;height:8px;accent-color:var(--acc);margin-bottom:16px}
+@media (max-width:650px){body{display:block}aside{border-right:0;border-bottom:3px solid var(--acc)}main{padding:16px}}
+</style>
+</head>
+<body>
+<aside id="side"></aside>
+<main id="main"></main>
+
+<dialog id="mapDlg">
+  <form id="mapForm">
+    <h3>Новая карта</h3>
+    <label>Название<input name="title" required placeholder="Mirage"></label>
+    <label>Минимапа (PNG)<input name="img" type="file" accept="image/png" required></label>
+    <p class="err"></p>
+    <button class="main-btn">Создать карту</button>
+    <button type="button" data-close>Отмена</button>
+  </form>
+</dialog>
+
+<dialog id="pointDlg">
+  <form id="pointForm">
+    <h3></h3>
+    <label>Название<input name="title" required></label>
+    <label>Описание (необязательно)<textarea name="desc" rows="3"></textarea></label>
+    <label>Команда телепорта (необязательно)<input name="tp" placeholder="setpos ...; setang ..." autocomplete="off" spellcheck="false"></label>
+    <div id="tagFields"></div>
+    <label>Шаги (если нужны)<input name="steps" placeholder="например: 3-4 или несколько"></label>
+    <label>Куда встать (картинка)<input name="stand" type="file" accept="image/*"></label>
+    <label>Лайнап (картинка)<input name="aim" type="file" accept="image/*"></label>
+    <p class="hint"></p>
+    <p class="err"></p>
+    <button class="main-btn">Сохранить</button>
+    <button type="button" data-close>Отмена</button>
+  </form>
+</dialog>
+
+<dialog id="delDlg">
+  <h3></h3>
+  <p class="hint"></p>
+  <p class="err"></p>
+  <button class="danger" id="delYes">Удалить</button>
+  <button data-close>Отмена</button>
+</dialog>
+
+<div id="card" hidden></div>
+<dialog id="loginDlg"><form id="loginForm"><h3>Вход</h3><label>Твой ник<input name="nick" required></label><p class="err"></p><button class="main-btn">Войти</button></form></dialog>
+<dialog id="tokenDlg"><form id="tokenForm"><h3>Токен GitHub</h3><p class="hint">Нужен для сохранения изменений. Остаётся только в этом браузере.</p><label>Токен<input name="token" type="password" required autocomplete="off"></label><button class="main-btn">Включить редактирование</button> <button type="button" data-close>Отмена</button></form></dialog>
+<dialog id="busy">Работаю с GitHub, подожди…</dialog>
+
+<dialog id="viewer">
+  <img alt="">
+  <button type="button">Закрыть</button>
+</dialog>
+
+<input id="backupFile" type="file" accept=".json" hidden>
+<input id="reportFile" type="file" accept=".json" hidden>
+
+<script>
+const MARKS = {first: 'Попал сразу', later: 'Попал, но не сразу', miss: 'Не попал', broken: 'Не работает'};
+const TAGS = {'Как кидать': ['ЛКМ', 'ПКМ', 'ЛКМ+ПКМ', 'сидя', 'прыжок', 'идя вперёд', 'tap W'],
+  'Спец теги': ['insta', 'CT', 'T', 'HE', 'Flash', 'Molotov', 'Smoke']};
+let tab = 'map', report = null, nadeId = null;
+let role = null, nick = '', edit = false, maps = [], mapId = null, pointId = null, moving = false, draft = null;
+const $ = s => document.querySelector(s);
+const urls = new WeakMap();
+const url = blob => typeof blob === 'string' ? blob : urls.get(blob) || (urls.set(blob, URL.createObjectURL(blob)), urls.get(blob));
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+
+const stepsText = v => !v ? '' : /^~?\s*\d/.test(v) ? 'шаги: ~' + v.replace(/^~\s*/, '') : /^несколько/i.test(v) ? 'несколько шагов' : 'шаги: ' + v;
+const tagList = g => [...(g.tags || []), stepsText(g.steps)].filter(Boolean);
+const tagsNode = list => el('div', {className: 'tags'}, ...list.map(t => el('span', {textContent: t})));
+
+// Старые точки (одна граната на точку) переводим в новый вид, отметки проверки сохраняются
+const upgrade = m => ({...m, points: m.points.map(p => p.nades ? p :
+  {id: p.id, x: p.x, y: p.y, nades: [{id: p.id, title: p.title, desc: p.desc, stand: p.stand, aim: p.aim, tags: [], steps: ''}]})});
+
+// ===== Хранение: читаем из папки сайта, модератор пишет в репозиторий GitHub =====
+const REPO = ''; // заполни как 'ник/репозиторий', только если у сайта свой домен
+function repo() {
+  const h = location.hostname;
+  if (!h.endsWith('.github.io')) return REPO;
+  const first = location.pathname.split('/')[1];
+  return h.slice(0, -10) + '/' + (first && !first.endsWith('.html') ? first : h);
+}
+const own = async file => new Blob([await file.arrayBuffer()], {type: file.type});
+const why = e => (e?.name || 'Ошибка') + (e?.message ? ' — ' + e.message : '');
+const key = name => 'cs2:' + repo() + ':' + name;
+const token = () => localStorage.getItem(key('token'));
+
+async function api(path, {raw, ...options} = {}) {
+  const r = await fetch('https://api.github.com/repos/' + repo() + path, {cache: 'no-store', ...options,
+    headers: {Authorization: 'Bearer ' + token(), Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'}});
+  if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status + ': ' + ((await r.json().catch(() => ({}))).message || '')), {status: r.status});
+  return r;
+}
+const gh = async (path, body, method = 'POST') => (await api(path, body && {method, body: JSON.stringify(body)})).json();
+const readRemote = async ref => {
+  try { return await (await api('/contents/data/db.json?ref=' + ref, {raw: true})).text(); }
+  catch (e) { if (e.status === 404) return ''; throw e; }
+};
+
+let lastText = '';
+const paths = new WeakMap(); // картинки, уже загруженные в репозиторий
+const readChecks = () => JSON.parse(localStorage.getItem(key('checks')) || '{}');
+const storeCheck = map => localStorage.setItem(key('checks'), JSON.stringify({...readChecks(), [map.id]: map.check || {}}));
+
+async function loadData(fromApi) {
+  let text = '';
+  if (fromApi) text = await readRemote((await gh('')).default_branch);
+  else {
+    const r = await fetch('data/db.json?t=' + Date.now(), {cache: 'no-store'});
+    if (r.ok) text = await r.text();
+    else if (r.status !== 404) throw new Error('data/db.json: ' + r.status);
+  }
+  lastText = text;
+  const checks = readChecks();
+  maps = (text ? JSON.parse(text).maps : []).map(m => ({...m, check: checks[m.id] || {}}));
+  if (!maps.some(m => m.id === mapId)) mapId = maps[0]?.id ?? null;
+}
+
+async function commit(next) {
+  $('#busy').showModal();
+  try {
+    const branch = (await gh('')).default_branch;
+    const head = (await gh('/git/ref/heads/' + branch)).object.sha;
+    if (await readRemote(head) !== lastText) {
+      await loadData(true);
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      render();
+      const message = 'Данные успел изменить другой модератор. Я загрузил свежие — повтори своё изменение.';
+      showError(message);
+      throw new Error(message);
+    }
+    const entries = new Map(), fresh = [];
+    const entry = (path, extra) => entries.set(path, {path, mode: '100644', type: 'blob', ...extra});
+    const upload = async v => {
+      if (typeof v === 'string') return v;
+      if (paths.has(v)) return paths.get(v);
+      const {sha} = await gh('/git/blobs', {content: (await toText(v)).split(',')[1], encoding: 'base64'});
+      const path = 'data/img/' + sha + '.' + ({'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'}[v.type] || 'png');
+      entry(path, {sha});
+      fresh.push([v, path]);
+      return path;
+    };
+    let chain = Promise.resolve(); // грузим картинки по одной
+    const image = v => chain = chain.then(() => upload(v));
+    const data = [];
+    for (const {check, ...map} of next) data.push(await convertImages(map, image));
+    const text = JSON.stringify({maps: data});
+    entry('data/db.json', {content: text});
+    const base = (await gh('/git/commits/' + head)).tree.sha;
+    const tree = (await gh('/git/trees', {base_tree: base, tree: [...entries.values()]})).sha;
+    const sha = (await gh('/git/commits', {message: 'Раскидка: изменения от ' + nick, tree, parents: [head]})).sha;
+    await gh('/git/refs/heads/' + branch, {sha}, 'PATCH');
+    fresh.forEach(([blob, path]) => paths.set(blob, path));
+    lastText = text;
+    maps = next;
+  } finally { $('#busy').close(); }
+}
+const save = map => commit(maps.some(m => m.id === map.id) ? maps.map(m => m.id === map.id ? map : m) : [...maps, map]);
+const remove = id => commit(maps.filter(m => m.id !== id));
+
+async function imageBlob(path) {
+  let r = await fetch(path);
+  if (!r.ok && token()) r = await api('/contents/' + path, {raw: true});
+  if (!r.ok) throw new Error('Не нашлась картинка ' + path);
+  const ext = path.split('.').pop();
+  return new Blob([await r.arrayBuffer()], {type: 'image/' + (ext === 'jpg' ? 'jpeg' : ext)});
+}
+// пока GitHub Pages не опубликовал свежую картинку, модератор берёт её напрямую из репозитория
+document.addEventListener('error', async e => {
+  const img = e.target, src = img.getAttribute?.('src');
+  if (img.tagName !== 'IMG' || !token() || !src?.startsWith('data/img/')) return;
+  img.src = URL.createObjectURL(await imageBlob(src));
+}, true);
+
+function askDelete(title, text, action, yes = 'Удалить') {
+  $('#delYes').textContent = yes;
+  $('#delYes').className = yes === 'Удалить' ? 'danger' : 'main-btn';
+  const d = $('#delDlg');
+  d.querySelector('h3').textContent = title;
+  d.querySelector('.hint').textContent = text;
+  d.querySelector('.err').textContent = '';
+  $('#delYes').onclick = async () => {
+    try {
+      await action();
+      d.close();
+      render();
+    } catch (err) { d.querySelector('.err').textContent = 'Не получилось: ' + why(err); }
+  };
+  d.showModal();
+}
+
+function deleteMap(map) {
+  askDelete('Удалить карту «' + map.title + '»?', 'Все её точки и картинки тоже удалятся. Вернуть их будет нельзя.', async () => {
+    await remove(map.id);
+    mapId = maps[0]?.id ?? null;
+    pointId = null;
+    moving = false;
+  });
+}
+
+function deletePoint(point) {
+  askDelete('Удалить точку?', 'Удалятся все гранаты в ней (' + point.nades.length + '). Вернуть будет нельзя.', async () => {
+    const map = maps.find(m => m.id === mapId);
+    await save({...map, points: map.points.filter(p => p.id !== point.id)});
+    pointId = null;
+  });
+}
+
+function deleteNade(point, nade) {
+  askDelete('Удалить гранату «' + nade.title + '»?', 'Остальные гранаты в этой точке останутся.', async () => {
+    const map = maps.find(m => m.id === mapId);
+    const rest = {...point, nades: point.nades.filter(g => g.id !== nade.id)};
+    await save({...map, points: map.points.map(p => p.id === point.id ? rest : p)});
+    nadeId = null;
+  });
+}
+
+function open(id) { mapId = id; pointId = null; moving = false; report = null; render(); }
+
+function render() {
+  hideCard();
+  $('#side').replaceChildren(
+    el('h1', {textContent: 'Раскидка CS2'}),
+    ...maps.map(m => el('button', {className: 'map-card' + (m.id === mapId ? ' on' : ''), onclick: () => open(m.id)},
+      el('img', {src: url(m.img), alt: ''}),
+      el('span', {}, m.title, el('small', {textContent: 'Точек: ' + m.points.length})))),
+    ...(edit ? [el('button', {textContent: '+ Новая карта', onclick: openMapForm})] : []),
+    el('button', {textContent: 'Открыть отчёт', onclick: () => $('#reportFile').click()}),
+    ...(role === 'mod' ? [
+      el('button', {textContent: edit ? '✎ Редактирование: вкл' : '👁 Просмотр (включить правку)', className: edit ? 'on' : '', onclick: toggleEdit}),
+      el('button', {textContent: 'Сохранить бэкап', disabled: !maps.length, onclick: saveBackup})] : []),
+    ...(edit ? [el('button', {textContent: 'Восстановить из бэкапа', onclick: () => $('#backupFile').click()})] : []),
+    el('button', {textContent: 'Выйти (' + nick + ')', onclick: () => { localStorage.removeItem(key('nick')); location.reload(); }})
+  );
+  if (report) return renderReport();
+  const map = maps.find(m => m.id === mapId);
+  if (!map) {
+    $('#main').replaceChildren(el('p', {className: 'hint', textContent: maps.length ? 'Выбери карту в списке.' : edit ? 'Создай первую карту и загрузи её минимапу.' : 'Карт пока нет.'}));
+    return;
+  }
+  const point = map.points.find(p => p.id === pointId);
+  if (point && !moving) return renderPoint(point);
+  tab === 'check' ? renderCheck(map) : renderMap(map);
+  const tabButton = (id, text) => el('button', {textContent: text, className: tab === id ? 'on' : '',
+    onclick: () => { tab = id; pointId = null; moving = false; render(); }});
+  $('#main').prepend(el('div', {className: 'bar'}, tabButton('map', 'Карта'), tabButton('check', 'Проверка раскидок')));
+}
+
+function renderCheck(map) {
+  map.check ||= {};
+  const nades = map.points.flatMap((p, i) => p.nades.map((g, j) => ({g, num: p.nades.length > 1 ? `${i + 1}.${j + 1}` : `${i + 1}`})));
+  const done = () => nades.length > 0 && nades.every(({g}) => map.check[g.id]?.mark);
+  const error = el('p', {className: 'err'});
+  const button = el('button', {className: 'main-btn', textContent: 'Сохранить отчёт', hidden: !done(), onclick: () => saveReport(map)});
+  const count = () => nades.filter(({g}) => map.check[g.id]?.mark).length;
+  const label = el('p', {className: 'hint'});
+  const bar = el('progress', {max: nades.length || 1});
+  const progress = () => { bar.value = count(); label.textContent = 'Отмечено ' + count() + ' из ' + nades.length + '. Когда отметишь все, появится кнопка отчёта.'; };
+  progress();
+  const store = () => {
+    try { storeCheck(map); error.textContent = ''; }
+    catch (err) { error.textContent = 'Не удалось сохранить отметки: ' + why(err); }
+  };
+  const items = nades.map(({g: p, num}) => {
+    const state = () => map.check[p.id] ||= {mark: '', comment: ''};
+    const marks = el('div', {className: 'marks'}, ...Object.entries(MARKS).map(([key, text]) => {
+      const radio = el('input', {type: 'radio', name: 'mark' + p.id, checked: map.check[p.id]?.mark === key,
+        onchange: () => { state().mark = key; button.hidden = !done(); card.dataset.mark = key; progress(); store(); }});
+      return el('label', {}, radio, text);
+    }));
+    const comment = el('textarea', {rows: 2, placeholder: 'Комментарий (необязательно)', ariaLabel: 'Комментарий: ' + p.title,
+      value: map.check[p.id]?.comment || '', oninput: () => state().comment = comment.value, onchange: store});
+    const card = el('div', {className: 'item'}, el('h3', {textContent: p.title}), tagsNode(tagList(p)), marks, comment);
+    card.dataset.mark = map.check[p.id]?.mark || '';
+    return card;
+  });
+  $('#main').replaceChildren(el('div', {className: 'page'},
+    el('div', {className: 'bar'}, el('h2', {textContent: map.title})),
+    ...(map.points.length ? [label, bar] : [el('p', {className: 'hint', textContent: 'На этой карте пока нет точек.'})]),
+    ...items, error, button));
+}
+
+function saveReport(map) {
+  const data = {type: 'cs2-report', map: map.title, date: new Date().toISOString(),
+    items: map.points.flatMap(p => p.nades).map(g => ({title: g.title, tags: tagList(g), mark: map.check[g.id].mark, comment: map.check[g.id].comment.trim()}))};
+  const link = el('a', {
+    href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'})),
+    download: ('otchet-' + map.title + '-' + data.date.slice(0, 10)).replace(/[\\/:*?"<>|]/g, '_') + '.json'
+  });
+  link.click();
+}
+
+// Бэкап: всё из браузера в один файл, картинки лежат внутри него
+async function convertImages(map, fn) {
+  return {...map, img: await fn(map.img), points: await Promise.all(map.points.map(async p => ({...p,
+    nades: await Promise.all(p.nades.map(async g => ({...g, stand: await fn(g.stand), aim: await fn(g.aim)})))})))};
+}
+
+const toText = async v => { const blob = typeof v === 'string' ? await imageBlob(v) : v; return new Promise((ok, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => ok(reader.result);
+  reader.onerror = () => fail(reader.error);
+  reader.readAsDataURL(blob);
+}); };
+
+function toBlob(text) {
+  const [head, data] = text.split(',');
+  return new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], {type: head.slice(5, head.indexOf(';'))});
+}
+
+function showError(text) { $('#main').prepend(el('p', {className: 'err', textContent: text})); }
+
+async function saveBackup() {
+  try {
+    const parts = ['{"type":"cs2-backup","maps":['];
+    for (const [i, map] of maps.entries()) parts.push((i ? ',' : '') + JSON.stringify(await convertImages(map, toText)));
+    parts.push(']}');
+    el('a', {href: URL.createObjectURL(new Blob(parts, {type: 'application/json'})),
+      download: 'cs2-backup-' + new Date().toISOString().slice(0, 10) + '.json'}).click();
+  } catch { showError('Не удалось собрать бэкап.'); }
+}
+
+$('#backupFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let restored;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.type !== 'cs2-backup') throw 0;
+    restored = await Promise.all(data.maps.map(upgrade).map(m => convertImages(m, toBlob)));
+  } catch { return showError('Не получилось прочитать бэкап. Выбери .json, сохранённый кнопкой «Сохранить бэкап».'); }
+  askDelete('Восстановить из бэкапа?', 'Карт в файле: ' + restored.length + '. Такие же карты на сайте заменятся версией из бэкапа, остальные останутся.', async () => {
+    await commit([...maps.map(m => restored.find(r => r.id === m.id) || m), ...restored.filter(r => !maps.some(m => m.id === r.id))]);
+    restored.forEach(storeCheck);
+    report = null;
+    pointId = null;
+    moving = false;
+    mapId = restored[0]?.id ?? mapId;
+  }, 'Восстановить');
+};
+
+function renderReport() {
+  $('#main').replaceChildren(el('div', {className: 'page'},
+    el('div', {className: 'bar'},
+      el('h2', {textContent: 'Отчёт: ' + report.map}),
+      el('button', {textContent: 'Закрыть отчёт', onclick: () => { report = null; render(); }})),
+    el('p', {className: 'hint', textContent: new Date(report.date).toLocaleString('ru-RU')}),
+    ...report.items.map(i => {
+      const card = el('div', {className: 'item'},
+        el('h3', {textContent: i.title}),
+        tagsNode(i.tags || []),
+        el('span', {className: 'badge', textContent: MARKS[i.mark]}),
+        el('p', {className: 'desc', textContent: i.comment ? 'Комментарий: ' + i.comment : ''}));
+      card.dataset.mark = i.mark;
+      return card;
+    })));
+}
+
+let zoom = {z: 1, x: 0, y: 0};
+
+// Приближение: колесо мыши и кнопки, перетаскивание зажатой кнопкой
+function zoomable(board, map) {
+  if (zoom.map !== map.id) zoom = {map: map.id, z: 1, x: 0, y: 0};
+  const view = el('div', {className: 'view'}, board);
+  const clamp = v => Math.min(0, Math.max(1 - zoom.z, v));
+  const apply = () => {
+    zoom.x = clamp(zoom.x);
+    zoom.y = clamp(zoom.y);
+    board.style.transform = `translate(${zoom.x * 100}%, ${zoom.y * 100}%) scale(${zoom.z})`;
+    view.style.setProperty('--z', zoom.z);
+    view.classList.toggle('zoomed', zoom.z > 1);
+  };
+  const scale = (factor, px = .5, py = .5) => {
+    const z = Math.min(6, Math.max(1, zoom.z * factor));
+    zoom.x = px - (px - zoom.x) * z / zoom.z;
+    zoom.y = py - (py - zoom.y) * z / zoom.z;
+    zoom.z = z;
+    apply();
+  };
+  view.addEventListener('wheel', e => {
+    if (e.deltaY > 0 && zoom.z === 1) return;
+    e.preventDefault();
+    const r = view.getBoundingClientRect();
+    scale(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  }, {passive: false});
+
+  let start = null, dragged = false;
+  view.onpointerdown = e => {
+    dragged = false;
+    start = e.button === 0 && zoom.z > 1 && !e.target.closest('.pin') ? {px: e.clientX, py: e.clientY, x: zoom.x, y: zoom.y} : null;
+  };
+  view.onpointermove = e => {
+    if (!start || !e.buttons) return start = null;
+    const dx = e.clientX - start.px, dy = e.clientY - start.py;
+    if (!dragged && Math.hypot(dx, dy) < 5) return;
+    dragged = true;
+    view.setPointerCapture(e.pointerId);
+    zoom.x = start.x + dx / view.clientWidth;
+    zoom.y = start.y + dy / view.clientHeight;
+    apply();
+  };
+  view.onpointerup = view.onpointercancel = () => start = null;
+  // после перетаскивания клик не должен ставить или открывать точку
+  view.addEventListener('click', e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
+
+  apply();
+  const controls = [
+    el('button', {textContent: '−', ariaLabel: 'Отдалить', onclick: () => scale(1 / 1.5)}),
+    el('button', {textContent: '+', ariaLabel: 'Приблизить', onclick: () => scale(1.5)}),
+    el('button', {textContent: 'Вся карта', onclick: () => scale(1 / zoom.z)})
+  ];
+  return {node: el('div', {className: 'zoomer'}, view), controls};
+}
+
+function renderMap(map) {
+  const img = el('img', {src: url(map.img), alt: 'Минимапа ' + map.title, draggable: false});
+  img.onclick = async e => {
+    const r = img.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * 100;
+    const y = (e.clientY - r.top) / r.height * 100;
+    if (!edit) return;
+    if (!moving) return openPointForm(null, null, x, y);
+    try {
+      await save({...map, points: map.points.map(p => p.id === pointId ? {...p, x, y} : p)});
+      moving = false;
+      render();
+    } catch (err) { $('.hint').textContent = 'Не удалось сохранить: ' + why(err); }
+  };
+  const board = el('div', {className: edit ? 'board editing' : 'board'}, img);
+  for (const [n, p] of map.points.entries()) {
+    const titles = p.nades.map(g => g.title);
+    const pin = el('button', {className: 'pin', ariaLabel: titles.join(', '), },
+      titles.length > 1 ? String(titles.length) : '');
+    const tags = p.nades.flatMap(g => g.tags || []);
+    if (tags.includes('CT')) pin.classList.add(tags.includes('T') ? 'both' : 'ct');
+    hoverCard(pin, p);
+    draggablePin(pin, p, img, () => { if (!moving) { pointId = p.id; nadeId = null; render(); } });
+    pin.style.left = p.x + '%';
+    pin.style.top = p.y + '%';
+    board.append(pin);
+  }
+  const {node, controls} = zoomable(board, map);
+  const bar = el('div', {className: 'bar'}, el('h2', {textContent: map.title}), ...controls);
+  if (moving) bar.append(el('button', {textContent: 'Отменить перемещение', onclick: () => { moving = false; render(); }}));
+  else if (edit) bar.append(el('button', {textContent: 'Удалить карту', className: 'danger', onclick: () => deleteMap(map)}));
+  $('#main').replaceChildren(bar,
+    el('p', {className: 'hint', textContent: moving ? 'Кликни по новому месту для точки.' : edit ? 'Клик по карте ставит точку, клик по точке открывает её, а перетаскивание переносит. Колесо мыши приближает, приближенную карту можно тащить.' : 'Наведи на точку, чтобы увидеть гранату, нажми, чтобы открыть. Колесо мыши приближает.'}),
+    node);
+}
+
+function showImage(blob, title) {
+  const img = $('#viewer img');
+  img.src = url(blob);
+  img.alt = title;
+  $('#viewer').showModal();
+}
+$('#viewer').onclick = () => $('#viewer').close();
+
+// Перетаскивание точки по карте
+function draggablePin(pin, point, img, openPoint) {
+  let from = null, moved = false, pos;
+  const percent = v => Math.min(100, Math.max(0, v * 100));
+  pin.onpointerdown = e => {
+    moved = false;
+    if (!edit || e.button !== 0 || moving) return;
+    from = {x: e.clientX, y: e.clientY};
+    pin.setPointerCapture(e.pointerId);
+  };
+  pin.onpointermove = e => {
+    if (!from || (!moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 5)) return;
+    moved = true;
+    const r = img.getBoundingClientRect();
+    pos = {x: percent((e.clientX - r.left) / r.width), y: percent((e.clientY - r.top) / r.height)};
+    pin.style.left = pos.x + '%';
+    pin.style.top = pos.y + '%';
+  };
+  pin.onpointerup = async () => {
+    if (!from) return;
+    from = null;
+    if (!moved) return;
+    const map = maps.find(m => m.id === mapId);
+    try {
+      await save({...map, points: map.points.map(q => q.id === point.id ? {...q, ...pos} : q)});
+      render();
+    } catch (err) {
+      render();
+      $('#main .hint').textContent = 'Не удалось сохранить: ' + why(err);
+    }
+  };
+  pin.onpointercancel = () => { from = null; render(); };
+  // клик после перетаскивания не открывает точку
+  pin.onclick = () => { if (!moved) openPoint(); moved = false; };
+}
+
+function teleportRow(command) {
+  const code = el('code', {textContent: command});
+  const button = el('button', {className: 'main-btn', textContent: 'Скопировать'});
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(command);
+      button.textContent = 'Скопировано';
+    } catch {
+      // запасной способ, если браузер не пускает в буфер
+      getSelection().selectAllChildren(code);
+      button.textContent = document.execCommand('copy') ? 'Скопировано' : 'Нажми Ctrl+C';
+    }
+    setTimeout(() => button.textContent = 'Скопировать', 1500);
+  };
+  return el('div', {className: 'tp'}, code, button);
+}
+
+// Карточка при наведении на точку
+let cardTimer;
+function hideCard() {
+  clearInterval(cardTimer);
+  $('#card').hidden = true;
+}
+function showCard(pin, point) {
+  hideCard();
+  const card = $('#card');
+  // все гранаты лежат друг на друге, поэтому высота и место карточки не прыгают
+  const slides = point.nades.map(g => el('div', {},
+    el('img', {src: url(g.aim), alt: ''}), el('b', {textContent: g.title}), tagsNode(tagList(g))));
+  slides[0].className = 'on';
+  card.replaceChildren(...slides);
+  card.hidden = false;
+  const r = pin.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+  const left = r.right + 14 + w > innerWidth ? r.left - 14 - w : r.right + 14;
+  card.style.left = Math.max(8, left) + 'px';
+  card.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px';
+  let i = 0;
+  if (slides.length > 1) cardTimer = setInterval(() => {
+    slides[i].className = '';
+    i = (i + 1) % slides.length;
+    slides[i].className = 'on';
+  }, 2000);
+}
+function hoverCard(pin, point) {
+  pin.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) showCard(pin, point); });
+  pin.addEventListener('focus', () => { if (pin.matches(':focus-visible')) showCard(pin, point); });
+  for (const type of ['pointerleave', 'pointerdown', 'blur']) pin.addEventListener(type, hideCard);
+}
+addEventListener('scroll', hideCard);
+addEventListener('wheel', hideCard, {passive: true});
+
+function renderPoint(p) {
+  const g = p.nades.find(q => q.id === nadeId) || p.nades[0];
+  const figure = (title, blob) => el('figure', {}, el('figcaption', {textContent: title}),
+    el('button', {className: 'shot', ariaLabel: 'Открыть крупно: ' + title, onclick: () => showImage(blob, title)}, el('img', {src: url(blob), alt: title})));
+  const actions = el('div', {className: 'bar'},
+    el('button', {textContent: 'Назад к карте', onclick: () => { pointId = null; render(); }}),
+    el('button', {textContent: 'Изменить', onclick: () => openPointForm(p, g)}),
+    el('button', {textContent: 'Переместить точку', onclick: () => { moving = true; render(); }}));
+  if (p.nades.length > 1) actions.append(el('button', {textContent: 'Удалить гранату', className: 'danger', onclick: () => deleteNade(p, g)}));
+  actions.append(el('button', {textContent: 'Удалить точку', className: 'danger', onclick: () => deletePoint(p)}));
+  const switcher = el('div', {className: 'bar'},
+    ...(p.nades.length > 1 ? p.nades.map(q => el('button', {textContent: q.title, className: q.id === g.id ? 'on' : '',
+      onclick: () => { nadeId = q.id; render(); }})) : []),
+    el('button', {textContent: '+ Граната в эту точку', onclick: () => openPointForm(p)}));
+  if (!edit) { actions.replaceChildren(actions.firstChild); switcher.lastChild.remove(); }
+  $('#main').replaceChildren(el('div', {className: 'page'},
+    actions, switcher,
+    el('h2', {textContent: g.title}),
+    tagsNode(tagList(g)),
+    ...(g.tp ? [teleportRow(g.tp)] : []),
+    el('p', {className: 'desc', textContent: g.desc}),
+    el('div', {className: 'shots'}, figure('Куда встать', g.stand), figure('Лайнап', g.aim))));
+}
+
+function openMapForm() {
+  $('#mapForm').reset();
+  $('#mapForm .err').textContent = '';
+  $('#mapDlg').showModal();
+}
+
+$('#tagFields').append(...Object.entries(TAGS).map(([group, list]) => el('fieldset', {},
+  el('legend', {textContent: group}),
+  el('div', {className: 'picks'}, ...list.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'tag', value: t}), t))))));
+
+// point и nade пустые — новая точка; только point — ещё одна граната в неё
+function openPointForm(point, nade, x, y) {
+  const form = $('#pointForm'), f = form.elements;
+  form.reset();
+  draft = {point, nade, x, y};
+  form.querySelector('h3').textContent = nade ? 'Изменить гранату' : point ? 'Ещё одна граната в этой точке' : 'Новая точка';
+  form.querySelector('.hint').textContent = nade ? 'Не выбирай файл, если картинку менять не нужно.'
+    : point ? 'Если не выбрать картинку «Куда встать», возьмётся от первой гранаты.' : '';
+  form.querySelector('.err').textContent = '';
+  f.title.value = nade?.title || '';
+  f.desc.value = nade?.desc || '';
+  f.steps.value = nade?.steps || '';
+  f.tp.value = nade?.tp || '';
+  form.querySelectorAll('[name=tag]').forEach(c => c.checked = !!nade?.tags?.includes(c.value));
+  f.stand.required = !point;
+  f.aim.required = !nade;
+  $('#pointDlg').showModal();
+}
+
+$('#mapForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  try {
+    const map = {id: Date.now(), title: f.title.value.trim(), img: await own(f.img.files[0]), points: []};
+    await save(map);
+    $('#mapDlg').close();
+    open(map.id);
+  } catch (err) { e.target.querySelector('.err').textContent = 'Не удалось сохранить: ' + why(err); }
+};
+
+$('#pointForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const map = maps.find(m => m.id === mapId);
+  const {point, nade, x, y} = draft;
+  try {
+  const stand = f.stand.files[0] ? await own(f.stand.files[0]) : (nade || point.nades[0]).stand;
+  const aim = f.aim.files[0] ? await own(f.aim.files[0]) : nade.aim;
+  const g = {id: nade?.id ?? Date.now(), title: f.title.value.trim(), desc: f.desc.value.trim(), steps: f.steps.value.trim(), tp: f.tp.value.trim(),
+    tags: [...e.target.querySelectorAll('[name=tag]:checked')].map(c => c.value),
+    stand, aim};
+  const target = point
+    ? {...point, nades: nade ? point.nades.map(q => q.id === g.id ? g : q) : [...point.nades, g]}
+    : {id: Date.now(), x, y, nades: [g]};
+    await save({...map, points: point ? map.points.map(q => q.id === point.id ? target : q) : [...map.points, target]});
+    nadeId = g.id;
+    $('#pointDlg').close();
+    render();
+  } catch (err) { e.target.querySelector('.err').textContent = 'Не удалось сохранить: ' + why(err); }
+};
+
+$('#reportFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.type !== 'cs2-report' || !data.items.every(i => MARKS[i.mark] && Array.isArray(i.tags ?? []))) throw 0;
+    report = data;
+    render();
+  } catch {
+    $('#main').prepend(el('p', {className: 'err', textContent: 'Это не файл отчёта. Выбери .json, сохранённый кнопкой «Сохранить отчёт».'}));
+  }
+};
+
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+// ===== Вход и режимы =====
+async function enableEdit() {
+  $('#busy').showModal();
+  try {
+    if (!(await gh('')).permissions?.push) throw new Error('у токена нет права записи в репозиторий');
+    await loadData(true);
+    edit = true;
+    render();
+  } catch (e) {
+    if ([401, 403, 404].includes(e.status) || !e.status) localStorage.removeItem(key('token'));
+    showError('Режим редактирования не включился: ' + why(e));
+  } finally { $('#busy').close(); }
+}
+function toggleEdit() {
+  if (edit) { edit = false; moving = false; render(); }
+  else if (token()) enableEdit();
+  else $('#tokenDlg').showModal();
+}
+$('#tokenForm').onsubmit = e => {
+  e.preventDefault();
+  localStorage.setItem(key('token'), e.target.elements.token.value.trim());
+  e.target.reset();
+  $('#tokenDlg').close();
+  enableEdit();
+};
+$('#busy').oncancel = $('#loginDlg').oncancel = e => e.preventDefault();
+
+async function start() {
+  try {
+    const r = await fetch('users.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('users.json: ' + r.status);
+    const users = await r.json();
+    const has = (list, name) => (list || []).some(x => x.toLowerCase() === name.toLowerCase());
+    const enter = async name => {
+      role = has(users.moderators, name) ? 'mod' : has(users.users, name) ? 'user' : null;
+      if (!role) return false;
+      nick = name;
+      localStorage.setItem(key('nick'), name);
+      await loadData(false);
+      render();
+      return true;
+    };
+    $('#loginForm').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        if (await enter(e.target.elements.nick.value.trim())) $('#loginDlg').close();
+        else e.target.querySelector('.err').textContent = 'Такого ника нет в списке.';
+      } catch (err) { e.target.querySelector('.err').textContent = why(err); }
+    };
+    if (!await enter(localStorage.getItem(key('nick')) || '')) $('#loginDlg').showModal();
+  } catch (e) {
+    $('#main').replaceChildren(el('p', {className: 'err', textContent: 'Не удалось запустить сайт. Открой его по адресу GitHub Pages и проверь, что users.json лежит рядом. ' + why(e)}));
+  }
+}
+start();
+</script>
+</body>
+</html>
