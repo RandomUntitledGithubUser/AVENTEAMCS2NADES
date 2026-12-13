@@ -339,7 +339,7 @@ function render() {
       el('button', {textContent: edit ? '✎ Редактирование: вкл' : '👁 Просмотр (включить правку)', className: edit ? 'on' : '', onclick: toggleEdit}),
       el('button', {textContent: 'Сохранить бэкап', disabled: !maps.length, onclick: saveBackup})] : []),
     ...(edit ? [el('button', {textContent: 'Восстановить из бэкапа', onclick: () => $('#backupFile').click()})] : []),
-    el('button', {textContent: 'Выйти (' + nick + ')', onclick: () => { localStorage.removeItem(key('nick')); location.reload(); }})
+    el('button', {textContent: 'Выйти (' + nick + ')', onclick: () => { localStorage.removeItem(key('nick')); localStorage.removeItem(key('token')); location.reload(); }})
   );
   if (report) return renderReport();
   const map = maps.find(m => m.id === mapId);
